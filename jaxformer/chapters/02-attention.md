@@ -108,7 +108,21 @@ def rope(x, base=10000.0):
 
 {{< include _rope-diagram.md >}}
 
+## Causal Masking
 
+One last thing to understand before we can start training a model is how we mask these tokens before making a prediction. Put simply a model can't use tokens from the future (yet). In practice you don't need to travel through time but accidentally score the model predicting tokens when it already has the answer. This is easy to spot since your model will pretty quickly converge to 0 loss, typically in ML if your results seem too good you almost certainly have some kind of data leakage problem. 
+
+When training a transformer we can learn much more efficiently than with the RNN models because for a sample of $n$ tokens we can form this into $n$ predictions at ~ the same cost as $1$ prediction, to stop data leakage we produce the entire score matrix over all $n$ tokens then apply a **causal mask** over the attention scores. For me it's easier to visualise as an upper triangular matrix with $-\infty$ above the diagonal. Although in practice the score matrix is never fully materialised so it's computed as tiles and the causal mask never needs storing since it can just be computed via $j>i$, an added benefit is you can skip computing ~1/2 your attention score which is a massive speedup.
+
+$$
+\begin{aligned}
+\text{scores} &= Q K^T / \sqrt{d_k}   \\
+\text{weights} &= \text{softmax}(\text{scores + causal mask}) \\
+\text{attention} &= \text{weights} \cdot V           
+\end{aligned}
+$$
+
+{{< include _causal-mask-demo.md >}}
 
 ## References
 
