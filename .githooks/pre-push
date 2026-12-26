@@ -1,0 +1,10 @@
+#!/bin/sh
+# Enable once per clone: git config core.hooksPath .githooks
+cd "$(git rev-parse --show-toplevel)" || exit 1
+while read -r _ sha _ _; do
+  case $sha in *[!0]*) ;; *) continue ;; esac   # all zeros = branch deletion
+  python3 .github/check_private.py "$sha" || exit 1
+  if command -v gitleaks >/dev/null; then
+    gitleaks git --no-banner --redact --log-opts="$sha" </dev/null || exit 1
+  fi
+done
